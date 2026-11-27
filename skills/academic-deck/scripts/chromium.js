@@ -1,5 +1,14 @@
-// Resolve a Chromium executable: $CHROMIUM_PATH, Claude Code remote env, or playwright default.
+// Resolve a Chromium executable: $CHROMIUM_PATH, Claude Code remote env, playwright's own
+// browser when it is installed, then an installed Chrome or Chromium on macOS. Maintained here,
+// not vendored: vendor.sh leaves it alone.
 const fs = require('fs');
+
+const MAC = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  `${process.env.HOME}/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`,
+];
+
 module.exports = function chromiumPath() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
   const glob = '/opt/pw-browsers';
@@ -9,5 +18,13 @@ module.exports = function chromiumPath() {
       if (d.startsWith('chromium-') && fs.existsSync(p)) return p;
     }
   }
-  return undefined; // let playwright-core resolve (npx playwright install chromium)
+  try {
+    const own = require('./dep')('playwright-core').chromium.executablePath();
+    if (own && fs.existsSync(own)) return undefined; // playwright finds its own browser
+  } catch { /* not installed: fall through */ }
+  if (process.platform === 'darwin') {
+    const hit = MAC.find((p) => fs.existsSync(p));
+    if (hit) return hit;
+  }
+  return undefined; // let playwright-core report the missing browser (npx playwright install chromium)
 };

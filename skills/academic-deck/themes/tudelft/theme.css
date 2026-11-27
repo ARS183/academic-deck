@@ -42,3 +42,7 @@
 .slide .title-page .tp-authors { margin-top: 65px; }
 .slide .title-page .tp-affil { margin-top: 37px; }
 .slide .title-page .tp-date { margin-top: 30px; }
+
+/* Thank You: regular blue, centred, footline kept (my_TU_Delft_template.pdf p. 16, "Thanks!") */
+/* centred on the area right of the sidebar */
+:root { --bm-thanks-size: 54.5px; --bm-thanks-weight: 400; --bm-thanks-y: 324px; --bm-thanks-left: 40px; }

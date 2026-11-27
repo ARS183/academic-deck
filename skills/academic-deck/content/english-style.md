@@ -56,7 +56,23 @@ significantly (unless statistical), very, extremely, highly.
 - Define each acronym at its first on-slide use: "low-resource machine translation (LRMT)".
   After that, the acronym alone. Do not redefine on later slides.
 - Do not introduce a synonym for variety. Variety is a virtue in prose and a defect in slides.
-- Keep a `glossary.md` next to the deck when the work has more than ten domain terms.
+- The author's preferred and banned terms live in the profile's `glossary`, or in `glossary.json`
+  next to the deck, and lint checks them (`GLOSSARY`) in slide text, captions, and figure alt
+  text:
+
+```json
+{
+  "prefer": { "well": "borehole" },
+  "avoid": [
+    { "pattern": "\\b(?:January|June|November)\\b", "say": "name the earlier talk (\"previous report\"), not its month" },
+    { "term": "application", "say": "only for a real application", "level": "warn" }
+  ]
+}
+```
+
+  `prefer` maps a term to its replacement; `avoid` takes a `term` or a regular expression
+  `pattern`, the reason in `say`, and `"level": "warn"` for a term that needs judgement. Dates in
+  the footer and on the title slide are not checked.
 
 ## 6. Numbers and units
 
@@ -70,6 +86,10 @@ significantly (unless statistical), very, extremely, highly.
 - Ranges use an en dash with no spaces: `2019–2024`, `0.4–0.9`.
 - Use `×` for multiplication in dimensions, not `x`: `1280×720`.
 - Effect sizes carry units or are explicitly standardised: "4.1 points", "d = 0.6".
+- A software version appears once, at first mention ("gprMax 3.1.7"); later slides name the tool
+  alone.
+- A ratio says which quantity is too large or too small, from the side of the method presented:
+  "the calibrated dipole is too weak, ×1.37", not "RA-HPO over dipole ×1.37".
 
 ## 7. Citations
 
@@ -103,6 +123,20 @@ figure captions and the appendix.
 - Never invent a reference. Missing metadata is `[TODO: source]` and blocks delivery.
 - Do not cite a paper you have not read for the specific claim you attribute to it.
 
+### 7.4 Inline references (`references: "inline"`)
+
+For a project talk with few sources, the full reference goes in the caption of the slide that uses
+it, and there is no References slide:
+
+- `Figure: (a) radiation pattern, cylinder solution (Chew, W. C. (1995). <i>Waves and fields in
+  inhomogeneous media</i>. IEEE Press).`
+- A full entry has the authors' surnames and initials, the year, the title in italics, and the
+  publisher or journal. The comma form `(Chew, W. C., 1995, <i>Title</i>, IEEE Press)` is accepted.
+- A short citation elsewhere in the deck, `(Chew, 1995)`, needs a full entry in some caption.
+  Lint fails on a short citation without one (`CITATION_INCOMPLETE`) and on a full entry without
+  an italic title (`REFS_FORMAT`).
+- Author-year only: inline references cannot carry numeric citations.
+
 ## 8. Punctuation
 
 - **Em dash is banned.** Use a colon, a semicolon, parentheses, or a comma.
@@ -133,7 +167,8 @@ Mixed variants anywhere in the deck are a build failure, including in copied fig
 ## 10. Titles and bullets
 
 - Title: declarative clause, at most 14 words, no terminal period, no colon unless the second half
-  is a consequence.
+  is a consequence. With `titleStyle: "topic"`, a section prefix and a topic instead
+  ("Results: Thin Brine-Filled Fractures"), never one word.
 - Bullet: at most two lines at the theme's body size. If it needs three, it is a paragraph and
   belongs in the talk track, not on the slide.
 - Parallel grammatical form within a bullet list: all verb phrases or all noun phrases.
@@ -163,7 +198,14 @@ Replacements:
 ## 12. Captions
 
 - Figure caption: one sentence stating what the figure shows, then the source.
-- Format: `Figure 2. Error against bit width. Shaded band: 95% CI. Source: [3].`
+- Format: `Figure 2. Error against bit width. Shaded band: 95% CI. Source: [3].` Where the theme
+  has a caption component (GeoHEAT `p.caption.figcap`), use its form: a blue `Figure:` label, one
+  type size below the body.
+- Explain every panel: a figure with (a), (b), (c) has a caption that says what each letter shows.
+  Lint fails when a caption names (a) but not (b), or when the figure's alt text or `data-panels`
+  declares a panel no caption explains (`PANEL_REF`).
+- Define every symbol on the slide, in words, at first use, in the caption if it appears only in
+  the figure (`η0: wave impedance of free space, 377 Ω`).
 - Table caption above the table; figure caption below the figure.
 - Captions are sentences: they end with a period, unlike titles.
 

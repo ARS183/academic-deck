@@ -6,5 +6,5 @@
   "fonts": "../shared/cmu-sans/fonts.manifest.json",
   "css": ["../shared/layout.css", "../shared/beamer.css", "theme.css"],
   "assets": { "logo": "assets/geoheat-logo.png" },
-  "footer": { "fields": ["date", "short", "author", "num"], "num": "{n} / {N}", "onTitle": false, "countTitle": false }
+  "footer": { "fields": ["date", "short", "author", "num"], "num": "{n} / {N}", "onTitle": false, "countTitle": false, "onThankYou": false }
 }

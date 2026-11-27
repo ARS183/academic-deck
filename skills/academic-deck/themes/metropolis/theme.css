@@ -12,3 +12,7 @@
 
 .slide .block { background: var(--field); border-left: 2px solid var(--muted); border-radius: 4px; padding: 12px 18px; margin: 0 0 12px; font-size: 18px; line-height: 1.45; }
 .slide .block__title { font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+
+/* Thank You slide (ending "thankyou"): centred, title size and colour */
+.slide[data-role="thankyou"] .pad { display: flex; align-items: center; justify-content: center; }
+.slide .thanks { font-size: 46px; font-weight: 600; color: var(--title); margin: 0; }

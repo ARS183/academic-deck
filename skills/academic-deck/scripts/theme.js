@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * theme.js — resolve the deck's theme from deck.config.json.
+ * theme.js — resolve the deck's theme from the deck's config (scripts/config.js: defaults,
+ * profile, deck.config.json).
  *
  * A theme is a folder under themes/ with a theme.json. The default is tudelft.
  *   const { loadTheme } = require('./theme');
@@ -21,10 +22,7 @@ function listThemes() {
 }
 
 function configTheme(deckDir) {
-  const p = path.join(deckDir, 'deck.config.json');
-  if (!fs.existsSync(p)) return DEFAULT_THEME;
-  const cfg = JSON.parse(fs.readFileSync(p, 'utf8'));
-  return cfg.theme || DEFAULT_THEME;
+  return require('./config').loadConfig(deckDir).cfg.theme || DEFAULT_THEME;
 }
 
 function loadTheme(deckDir, override) {
@@ -45,7 +43,7 @@ function loadTheme(deckDir, override) {
     fonts: json.fonts ? rel(json.fonts) : null,
     css: (json.css || []).map(rel),
     assets: Object.fromEntries(Object.entries(json.assets || {}).map(([k, v]) => [k, rel(v)])),
-    footer: { fields: ['short', 'num'], num: '{n}', onTitle: false, countTitle: true, ...(json.footer || {}) },
+    footer: { fields: ['short', 'num'], num: '{n}', onTitle: false, countTitle: true, onThankYou: false, ...(json.footer || {}) },
   };
 }
 

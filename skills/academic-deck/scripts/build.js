@@ -5,13 +5,19 @@
  * build.js — one-command build for an academic deck.
  *
  * Usage:
- *   node scripts/build.js [deck-dir] [--skip-qa] [--skip-pdf] [--allow-unverified]
+ *   node scripts/build.js [deck-dir] [--skip-qa] [--skip-pdf] [--allow-unverified] [--lint-warn]
  *
  * Pipeline:
- *   mkfonts -> tex2svg -> inject-theme-css -> inject-assets -> footers -> number-theorems
- *   -> lint -> visual QA -> layout check -> PDF
+ *   assemble (when slides.src.html exists) -> mkfonts -> tex2svg -> inject-theme-css
+ *   -> inject-assets -> footers -> number-theorems -> lint -> visual QA (+ contact sheet)
+ *   -> layout check -> PDF
  *
- * The theme (fonts, CSS, logos, footer layout) comes from deck.config.json "theme"; default tudelft.
+ * The theme (fonts, CSS, logos, footer layout) comes from the config (scripts/config.js:
+ * defaults, profile, deck.config.json); default tudelft.
+ *
+ * Lint issues stop the build, except the ones listed in the config's "overrides" with a reason,
+ * which are printed at the end for the delivery note. --lint-warn reports every lint issue and
+ * builds on; the build then says NOT VERIFIED.
  *
  * Missing dependencies are a hard failure unless --allow-unverified is passed.
  * An unverified build says so and exits 0 only because the author asked for it.
@@ -27,7 +33,14 @@ const flags = new Set(args.filter((a) => a.startsWith('--')));
 const deckDir = path.resolve(args.find((a) => !a.startsWith('--')) || process.cwd());
 const index = path.join(deckDir, 'index.html');
 const allowUnverified = flags.has('--allow-unverified');
+const lintWarn = flags.has('--lint-warn');
 const skipped = [];
+const accepted = [];
+
+// The editable source: slides.src.html + skeleton.html -> index.html, before anything else.
+if (fs.existsSync(path.join(deckDir, 'slides.src.html'))) {
+  step('assemble', () => run('assemble.js', [deckDir]));
+}
 
 if (!fs.existsSync(index)) {
   console.error(`no index.html in ${deckDir}`);
@@ -65,18 +78,22 @@ function step(name, fn) {
   }
 }
 
-function run(script, argv) {
+function run(script, argv, { capture = false } = {}) {
   const p = path.join(here, script);
   if (!fs.existsSync(p)) {
     console.error(`missing script: ${script}`);
-    return 1;
+    return capture ? { status: 1, stdout: '' } : 1;
   }
   const r = spawnSync(process.execPath, [p, ...argv], {
-    stdio: 'inherit',
+    stdio: capture ? ['inherit', 'pipe', 'inherit'] : 'inherit',
     cwd: deckDir,
     env: nodeEnv(),
+    encoding: 'utf8',
   });
-  return r.status === null ? 1 : r.status;
+  const status = r.status === null ? 1 : r.status;
+  if (!capture) return status;
+  process.stdout.write(r.stdout || '');
+  return { status, stdout: r.stdout || '' };
 }
 
 function requireOrSkip(what, mod, installHint, neededFor) {
@@ -158,15 +175,19 @@ step('lint', () => {
     if (todos) skipped.push(`${todos} [TODO: source] unresolved`);
     lintArgs.push('--allow-todo');
   }
-  return run('lint-text.js', lintArgs);
+  if (lintWarn) lintArgs.push('--warn-only');
+  const r = run('lint-text.js', lintArgs, { capture: true });
+  for (const line of r.stdout.split('\n')) if (line.startsWith('override ')) accepted.push(line.slice('override '.length));
+  // Exit 4: issues reported as warnings under --lint-warn.
+  if (r.status === 4 && lintWarn) {
+    skipped.push('lint issues (--lint-warn)');
+    return 0;
+  }
+  return r.status;
 });
 
 if (qaEnabled) {
-  // Remove screenshots from an earlier, longer build so no stale slide is inspected.
-  const qaDir = path.join(deckDir, 'qa');
-  if (fs.existsSync(qaDir)) {
-    for (const f of fs.readdirSync(qaDir)) if (/^s\d+\.png$/.test(f)) fs.unlinkSync(path.join(qaDir, f));
-  }
+  // qa.js clears qa/ first, so no stale slide is inspected, and writes qa/contact.png.
   step('visual qa', () => run('qa.js', [
     index, path.join(deckDir, 'qa'), ...Array.from({ length: slideCount }, (_, i) => String(i + 1)),
   ]));
@@ -194,6 +215,9 @@ if (pdfEnabled) {
 }
 
 console.log(`\ndone: ${slideCount} slides`);
+if (accepted.length) {
+  console.log(`Accepted lint overrides (list them in the delivery note):\n  ${accepted.join('\n  ')}`);
+}
 if (skipped.length) {
   console.log(`NOT VERIFIED: ${[...new Set(skipped)].join(', ')}`);
   console.log('Run the checklist in reference/deck-checklist.md before delivery.');

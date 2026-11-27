@@ -6,5 +6,5 @@
   "fonts": "fonts/fonts.manifest.json",
   "css": ["../shared/layout.css", "theme.css"],
   "assets": {},
-  "footer": { "fields": ["short", "num"], "num": "{nn}", "onTitle": false, "countTitle": true }
+  "footer": { "fields": ["short", "num"], "num": "{nn}", "onTitle": false, "countTitle": true, "onThankYou": false }
 }

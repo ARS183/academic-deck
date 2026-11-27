@@ -1,0 +1,42 @@
+{
+  "name": "jchen-geoheat",
+  "description": "J. Chen (TU Delft), GeoHEAT T5.1 progress talks: RnD meetings and General Assemblies. Derived from the RnD meeting deck of 2026-11-20 and its three comment rounds.",
+  "aliases": ["jchen", "jchen-geoheat", "my profile", "my geoheat profile", "geoheat progress talk"],
+  "ask": ["venue and date", "talkMinutes", "audience"],
+
+  "purpose": "progress",
+  "theme": "geoheat",
+  "spelling": "US",
+  "citationStyle": "author-year",
+  "citationStandard": "APA7",
+  "density": "standard",
+  "handout": false,
+  "theorem": { "enabled": false, "kinds": [], "proofs": false, "numbering": "continuous" },
+  "appendix": false,
+  "footer": { "author": "J. Chen (TU Delft)", "short": "T5.1: Georadar Simulation" },
+  "titleSlide": ["title", "authors", "date"],
+  "titleStyle": "topic",
+  "slideGrammar": "aim-setup-result-takeaway",
+  "maxBodyWords": 60,
+  "exhibitsPerResult": 2,
+  "ending": "thankyou",
+  "references": "inline",
+  "glossary": {
+    "prefer": {},
+    "avoid": [
+      {
+        "pattern": "\\b(?:the|a|each|this|that|of|in|into|from|along|per|water-filled)\\s+wells?\\b|\\bwells\\b|\\bwell\\s+(?:water|axis|wall|radius|fluid|bore)\\b",
+        "say": "\"borehole\", not \"well\""
+      },
+      {
+        "pattern": "\\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\\b",
+        "say": "name the earlier talk (\"previous report\"), not its month; dates belong in the footer and on the title slide"
+      },
+      {
+        "term": "application",
+        "say": "only for a real application; a comparison with a baseline is a comparison",
+        "level": "warn"
+      }
+    ]
+  }
+}

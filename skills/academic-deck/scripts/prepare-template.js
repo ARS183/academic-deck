@@ -5,15 +5,21 @@
  * prepare-template.js — create a clean deck skeleton from the vendored theme template.
  *
  * Usage:
- *   node scripts/prepare-template.js [index.html] [--theme name] [--force]
+ *   node scripts/prepare-template.js [deck-dir] [--theme name] [--force]    (standard)
+ *   node scripts/prepare-template.js index.html [--theme name] [--force]    (one file)
  *
  * The vendored deck-template.html is a 20-slide French demo. It is never edited in
  * place. This script copies the head, styles, navigation, and scaling script, then
- * replaces the demo slides with two empty slides: a title slide and one content slide.
- * It then applies the theme (--theme, else deck.config.json "theme", else tudelft) and
- * writes the footers, so the skeleton already looks like the theme in a browser.
+ * replaces the demo slides with placeholder slides shaped by the config: a title slide with
+ * the config's titleSlide fields, one content slide (claim or topic title; the four labelled
+ * bullets of the structured grammar), and a Thank You slide when ending is "thankyou".
+ * It then applies the theme (--theme, else the config's theme, else tudelft) and writes the
+ * footers, so the skeleton already looks like the theme in a browser.
  *
- * Refuses to overwrite an existing deck unless --force is passed.
+ * Standard: writes skeleton.html (derived, refreshed every run) and slides.src.html (the file
+ * the author edits; kept if it exists unless --force). scripts/build.js assembles them into
+ * index.html with scripts/assemble.js.
+ * One file: writes the named file directly; refuses to overwrite it unless --force.
  */
 
 const fs = require('fs');
@@ -23,17 +29,23 @@ const { spawnSync } = require('child_process');
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const themeFlag = args.indexOf('--theme') >= 0 ? args[args.indexOf('--theme') + 1] : null;
-const target = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--theme') || 'index.html');
+const arg = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--theme');
+const single = Boolean(arg && arg.endsWith('.html'));
+const deckDir = single ? path.dirname(path.resolve(arg)) : path.resolve(arg || '.');
+const target = single ? path.resolve(arg) : path.join(deckDir, 'skeleton.html');
+const srcPath = path.join(deckDir, 'slides.src.html');
 const template = path.resolve(__dirname, '..', 'themes', 'metropolis', 'reference', 'deck-template.html');
 
 if (!fs.existsSync(template)) {
   console.error(`template not found: ${template}`);
   process.exit(2);
 }
-if (fs.existsSync(target) && !force) {
+if (single && fs.existsSync(target) && !force) {
   console.error(`${path.basename(target)} exists; refusing to overwrite. Use --force to rebuild the skeleton.`);
   process.exit(1);
 }
+fs.mkdirSync(deckDir, { recursive: true });
+const { cfg } = require('./config').loadConfig(deckDir);
 
 let html = fs.readFileSync(template, 'utf8');
 
@@ -71,34 +83,60 @@ if (start < 0 || end < 0) {
   process.exit(2);
 }
 
+// Placeholder slides shaped by the config, so a profile's choices show from the first build.
+const has = (f) => (cfg.titleSlide || []).includes(f);
+const tp = [
+  has('project') ? '    <p class="tp-project">Project or work package</p>' : null,
+  '    <h2 class="title">Paper title, verbatim</h2>',
+  has('authors') ? '    <p class="tp-authors">Author One, Author Two</p>' : null,
+  has('affiliation') ? '    <p class="tp-affil">Affiliation</p>' : null,
+  has('date') ? '    <p class="tp-date">Venue, date</p>' : null,
+].filter(Boolean).join('\n');
+const topic = cfg.titleStyle === 'topic';
+const structured = cfg.slideGrammar === 'aim-setup-result-takeaway';
+const bullets = structured
+  ? `        <li><b>Aim</b>: why this model exists</li>
+        <li><b>Setup</b>: model and material values</li>
+        <li><b>Result</b>: what the figure shows, with the number</li>
+        <li><b>Take-away</b>: one physical reading, <b>key words</b> in bold</li>`
+  : '        <li><b>Term</b>: one orientation cue.</li>';
+const fig = structured && Number(cfg.exhibitsPerResult) >= 2
+  ? `
+      <!-- (a) the model as a figure, (b) its result -->
+      <p class="caption figcap"><span class="lbl">Figure:</span> (a) model; (b) result.</p>
+    `
+  : '';
 const slides = `
 <!-- 1 ============ TITLE ============ -->
 <section class="slide active" data-role="title">
   <div class="pad single title-page">
-    <h2 class="title">Paper title, verbatim</h2>
-    <p class="tp-authors">Author One, Author Two</p>
-    <p class="tp-affil">Affiliation</p>
-    <p class="tp-date">Venue, date</p>
+${tp}
   </div>
 </section>
 
 <!-- 2 ============ CONTENT ============ -->
-<section class="slide" data-role="content">
+<section class="slide" data-role="content"${structured ? ' data-pattern="result"' : ''}>
   <div class="pad">
     <div class="head">
-      <h2 class="title">Slide title states the takeaway</h2>
+      <h2 class="title">${topic ? 'Results: Topic of the slide' : 'Slide title states the takeaway'}</h2>
       <div class="rule"></div>
     </div>
     <div class="col-text">
       <ul class="points">
-        <li><b>Term</b>: one orientation cue.</li>
+${bullets}
       </ul>
     </div>
-    <div class="col-fig"></div>
+    <div class="col-fig">${fig}</div>
   </div>
   <div class="foot"></div>
 </section>
-`;
+${cfg.ending === 'thankyou' ? `
+<!-- 3 ============ THANK YOU ============ -->
+<section class="slide" data-role="thankyou">
+  <div class="pad single"><p class="thanks">Thank You</p></div>
+  <div class="foot"></div>
+</section>
+` : ''}`;
 
 html = `${html.slice(0, start + startTag.length)}${slides}${html.slice(end)}`;
 
@@ -109,4 +147,21 @@ for (const script of ['inject-theme-css.js', 'footers.js']) {
   const r = spawnSync(process.execPath, [path.join(__dirname, script), target, ...themeArgs], { stdio: 'inherit' });
   if (r.status !== 0) process.exit(r.status || 1);
 }
-console.log(`skeleton written: ${path.basename(target)} (2 slides, no demo content)`);
+const count = (slides.match(/<section\b/g) || []).length;
+if (single) {
+  console.log(`skeleton written: ${path.basename(target)} (${count} slides, no demo content)`);
+} else {
+  console.log(`skeleton written: skeleton.html (${count} placeholder slides)`);
+  if (fs.existsSync(srcPath) && !force) {
+    console.log('slides.src.html exists; kept (use --force to replace it with the placeholders)');
+  } else {
+    fs.writeFileSync(srcPath, `<style id="deck-extra">
+/* Deck-only CSS. Blocks, captions, markers, and the Thank You slide come from the theme
+   (themes/${require('./theme').loadTheme(deckDir, themeFlag).name}/THEME.md); add here only what this deck needs, and say why. */
+</style>
+<!-- SLIDES -->
+${slides.trim()}
+`);
+    console.log('slides.src.html written: edit it; scripts/build.js assembles index.html from it');
+  }
+}

@@ -23,18 +23,15 @@ cp "$TMP/redaelm/.claude/skills/metropolis-deck/reference/build-canvases-example
 cp "$TMP/redaelm/.claude/skills/metropolis-deck/fonts/"* "$SKILL/themes/metropolis/fonts/"
 
 UP_SCRIPTS="$TMP/redaelm/.claude/skills/presentation/scripts"
-# mkfonts.js is maintained here (it adds .otf for the CM Sans themes); do not overwrite it.
-for f in tex2svg render qa pdf; do
+# Maintained here, never overwritten: mkfonts.js (.otf for the CM Sans themes), qa.js (clears
+# qa/, writes the contact sheet), chromium.js (falls back to an installed Chrome on macOS).
+for f in tex2svg render pdf; do
   cp "$UP_SCRIPTS/$f.js" "$SKILL/scripts/$f.js"
 done
-# chromium.js is kept locally; take upstream's only when it exists.
-if [ -f "$UP_SCRIPTS/chromium.js" ]; then
-  cp "$UP_SCRIPTS/chromium.js" "$SKILL/scripts/chromium.js"
-fi
 
 # Re-apply the local patch: resolve npm deps from the deck directory (scripts/dep.js),
 # so the skill works when installed or symlinked outside the deck.
-for f in qa pdf render tex2svg; do
+for f in pdf render tex2svg; do
   sed -i.bak \
     -e "s|require('playwright-core')|require('./dep')('playwright-core')|" \
     -e "s|^require('mathjax')|require('./dep')('mathjax')|" \

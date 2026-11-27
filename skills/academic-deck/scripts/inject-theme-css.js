@@ -9,7 +9,11 @@
  *
  * The theme comes from --theme, else deck.config.json beside index.html, else tudelft.
  * Theme CSS may reference an image as asset(key); it is inlined as a data URI from theme.json
- * "assets". The <html> element gets data-theme="<name>" so lint can detect a stale build.
+ * "assets". The <html> element gets data-theme="<name>" so lint can detect a stale build, and
+ * data-grammar="<slideGrammar>" so a theme can size the structured-grammar bullets.
+ *
+ * The CSS goes into the template's own <style>, before a <style id="deck-extra"> block that
+ * scripts/assemble.js adds from slides.src.html, so the deck's own rules still win.
  *
  * Idempotent: each injected region is delimited by markers and replaced in place, so re-running
  * after a theme switch or a theme refresh cannot duplicate rules.
@@ -18,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadTheme } = require('./theme');
+const { loadConfig } = require('./config');
 
 const THM = ['/* === theorem.css (injected by academic-deck; do not edit) === */', '/* === end theorem.css === */'];
 const THEME = ['/* === theme (injected by academic-deck; do not edit) === */', '/* === end theme === */'];
@@ -79,7 +84,8 @@ function inject(markers, body) {
     html = html.replace(region, () => block);
     return;
   }
-  const close = html.lastIndexOf('</style>');
+  const extra = html.search(/<style\b[^>]*\bid="deck-extra"/i);
+  const close = extra >= 0 ? html.lastIndexOf('</style>', extra) : html.lastIndexOf('</style>');
   if (close < 0) {
     console.error('no </style> block found; inject the CSS manually');
     process.exit(1);
@@ -91,9 +97,10 @@ function inject(markers, body) {
 inject(THM, fs.readFileSync(cssPath, 'utf8').trim());
 inject(THEME, themeCss);
 
+const grammar = loadConfig(path.dirname(path.resolve(file))).cfg.slideGrammar || 'free';
 html = html.replace(/<html\b([^>]*)>/i, (m, attrs) => {
-  const rest = attrs.replace(/\s+data-theme="[^"]*"/i, '');
-  return `<html${rest} data-theme="${theme.name}">`;
+  const rest = attrs.replace(/\s+data-(?:theme|grammar)="[^"]*"/gi, '');
+  return `<html${rest} data-theme="${theme.name}" data-grammar="${grammar}">`;
 });
 
 fs.writeFileSync(file, html);

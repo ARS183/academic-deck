@@ -47,15 +47,13 @@ function parseArgs(argv) {
   return out;
 }
 
+// Defaults, author profile, and deck.config.json, merged by scripts/config.js.
 function loadConfig(p) {
-  const defaults = { theorem: { enabled: true, numbering: 'continuous', proofs: true } };
-  if (!p || !fs.existsSync(p)) return defaults;
   try {
-    const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
-    return { ...defaults, ...raw, theorem: { ...defaults.theorem, ...(raw.theorem || {}) } };
+    return require('./config').loadConfig(p).cfg;
   } catch (e) {
-    fail(`cannot parse ${p}: ${e.message}`);
-    return defaults;
+    fail(`cannot read the deck config: ${e.message}`);
+    return require('./config').DEFAULTS;
   }
 }
 

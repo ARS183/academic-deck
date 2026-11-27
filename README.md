@@ -25,7 +25,24 @@ thing, and switchable themes measured from real templates.
 | `metropolis` | vendored metropolis template | "metropolis style" |
 
 The theme is `"theme"` in `deck.config.json`. Switching is a config change and a rebuild; the HTML
-does not change. To mimic a new template or example deck, follow
+does not change.
+
+## Author profiles
+
+A profile stores the answers that are the same for every talk: theme, spelling, citation style,
+footer, title style, slide grammar, ending, references, title-slide fields, and a glossary of
+preferred and banned terms. `deck.config.json` names it (`"profile": "jchen-geoheat"`) and keeps
+only the talk-specific answers; the intake then asks only those. Profiles live in
+`skills/academic-deck/profiles/` or `~/.claude/academic-deck/profiles/`; `~/.claude/academic-deck.json`
+can name a default (`{ "defaultProfile": "jchen-geoheat" }`). The switches a profile sets are
+documented in `reference/intake.md`.
+
+## Editable source
+
+`prepare-template.js` writes `skeleton.html` (engine and theme, derived) and `slides.src.html` (the
+slides and any deck CSS: the one file to edit). `build.js` assembles `index.html` from them first,
+then injects fonts, equations, theme, and footers into `index.html` only, so the source stays small
+and readable. To mimic a new template or example deck, follow
 `skills/academic-deck/reference/new-theme.md`: render it at 1280×720, measure, write
 `themes/<name>/`, and tune with `scripts/compare-theme.js` until the boxes agree within 3px.
 
@@ -73,17 +90,21 @@ Then in Claude Code:
 
 Claude asks the nine intake questions, writes `deck.config.json`, creates `index.html` with
 `scripts/prepare-template.js`, fills it, and runs `scripts/build.js` from the deck directory:
-fonts, equations, theme CSS, asset injection, footers, numbering, lint, visual QA, a layout check
-(text against footer, logo, and slide edge), PDF, and a PDF page-count check. `--allow-unverified` builds a draft without QA or PDF and prints `NOT VERIFIED`.
+assembly from `slides.src.html`, fonts, equations, theme CSS, asset injection, footers, numbering,
+lint, visual QA with a contact sheet (`qa/contact.png`), a layout check (text against footer, logo,
+and slide edge), PDF, and a PDF page-count check. Lint issues the author accepted go in
+`"overrides"` with a reason and are printed for the delivery note; `--lint-warn` builds a draft
+through any lint issue. `--allow-unverified` builds a draft without QA or PDF and prints `NOT VERIFIED`.
 
 ## What is inside
 
 ```
 skills/academic-deck/
-├── SKILL.md                     orchestrator, authority order, seven steps
+├── SKILL.md                     orchestrator, authority order, eight steps
+├── profiles/                    author profiles (jchen-geoheat)
 ├── content/
 │   ├── argument.md              what is said: claim, spine, action titles, exhibits
-│   ├── slide-patterns.md        eleven slide patterns with slots and failure modes
+│   ├── slide-patterns.md        slide patterns with slots and failure modes
 │   └── english-style.md         academic English contract, both citation modes
 ├── themes/
 │   ├── tudelft/                 default: theme.json, theme.css, THEME.md
@@ -93,23 +114,29 @@ skills/academic-deck/
 │   └── shared/                  layout.css, beamer.css, cmu-sans/ CM Sans (OFL 1.1)
 ├── scripts/
 │   ├── number-theorems.js       numbering, stable ids, cross-reference resolution
-│   ├── theme.js                 resolves the theme from deck.config.json
+│   ├── config.js                defaults, profile, author.json, deck.config.json, glossary.json
+│   ├── theme.js                 resolves the theme from the config
+│   ├── assemble.js              skeleton.html + slides.src.html -> index.html
 │   ├── inject-theme-css.js      idempotent theorem.css + theme CSS injection, logos inlined
 │   ├── footers.js               writes every footer from config and theme
 │   ├── layout-check.js          fails on text over footer, logo, or slide edge
 │   ├── compare-theme.js         deck vs reference pages, side by side and diff
+│   ├── deckfig.py               slide-scale matplotlib figures, number checks, overlap check
 │   ├── inject-assets.js         inlines fonts and equation SVGs
-│   ├── prepare-template.js      clean 2-slide skeleton in the chosen theme
+│   ├── prepare-template.js      skeleton.html and slides.src.html, shaped by the config
 │   ├── lint-text.js             language, citations, density, structure, theorems
 │   ├── build.js                 one-command build, fails loudly on missing deps
 │   ├── dep.js                   resolves npm deps from the deck directory
-│   └── mkfonts · tex2svg · render · qa · pdf · chromium   (upstream; qa, pdf, render, tex2svg
-│                                 load deps through dep.js, re-applied by vendor.sh)
+│   ├── mkfonts · qa · chromium  from upstream, maintained here (OTF fonts, contact sheet,
+│   │                            Chrome fallback on macOS)
+│   └── tex2svg · render · pdf   upstream; load deps through dep.js, re-applied by vendor.sh
 └── reference/
     ├── intake.md                the nine questions, budget and density tables
     ├── theorem.md               markup contract
     ├── new-theme.md             build a theme from a template or example deck
-    └── deck-checklist.md        A1–A15 acceptance tests
+    ├── figures.md               slide-scale figures, number checks, overlap check
+    ├── process.md               outline approval, comment rounds, speaker script
+    └── deck-checklist.md        A1–A21 acceptance tests
 ```
 
 ## Design decisions

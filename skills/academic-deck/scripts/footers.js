@@ -8,9 +8,11 @@
  *   node scripts/footers.js index.html [--theme name]
  *
  * The theme's theme.json "footer" says which fields appear, in which order, how the slide number
- * is written ({n}, {N}, {nn} = zero-padded n), whether the title slide has a footer, and whether
- * it is counted. Field values come from deck.config.json "footer": {author, short, date}. When
- * "short" is missing, the slide's existing footer text is kept, so hand-written decks survive.
+ * is written ({n}, {N}, {nn} = zero-padded n), whether the title slide has a footer, whether it
+ * is counted, and whether a Thank You slide (data-role="thankyou") has one; a Thank You slide is
+ * always counted, as in beamer. Field values come from the config "footer": {author, short, date}
+ * (profile, then deck.config.json). When "short" is missing, the slide's existing footer text is
+ * kept, so hand-written decks survive.
  *
  * Idempotent: the footer is rebuilt from the same inputs on every run.
  */
@@ -18,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadTheme } = require('./theme');
+const { loadConfig } = require('./config');
 
 const args = process.argv.slice(2);
 const file = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--theme');
@@ -36,9 +39,7 @@ try {
   console.error(e.message);
   process.exit(2);
 }
-const cfgPath = path.join(deckDir, 'deck.config.json');
-const cfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : {};
-const values = cfg.footer || {};
+const values = loadConfig(deckDir).cfg.footer || {};
 
 const esc = (s) => String(s).replace(/&(?![#\w]+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const FOOT = /<div\b[^>]*class="[^"]*\bfoot\b[^"]*"[^>]*>[\s\S]*?<\/div>\s*/i;
@@ -46,6 +47,10 @@ const SLIDE = /<section\b[^>]*class="[^"]*\bslide\b[^"]*"[^>]*>[\s\S]*?<\/sectio
 
 function isTitle(open) {
   return /\bdata-role="title"/i.test(open) || /class="[^"]*\btitle-slide\b/i.test(open);
+}
+
+function isThankYou(open) {
+  return /\bdata-role="thankyou"/i.test(open);
 }
 
 function oldShort(foot) {
@@ -74,6 +79,7 @@ html = html.replace(SLIDE, (slide) => {
   const existing = slide.match(FOOT);
   const stripped = existing ? slide.replace(FOOT, '') : slide;
   if (isTitle(open) && !theme.footer.onTitle) return stripped;
+  if (isThankYou(open) && !theme.footer.onThankYou) return stripped;
 
   const num = theme.footer.num
     .replace('{nn}', String(n).padStart(2, '0'))

@@ -5,8 +5,10 @@ The default theme. A LaTeX beamer look measured from `my_TU_Delft_template.pdf`:
 a blue footline bar. Computer Modern Sans throughout, so text and MathJax equations look like the
 beamer original.
 
-This theme yields to the content standard: titles are still claims, the deck still ends on
-Conclusions, and there is no "Thanks!" or "Q&A" slide, although the reference deck has them.
+This theme yields to the content standard: by default titles are claims, the deck ends on
+Conclusions, and there is no "Thanks!" or "Q&A" slide, although the reference deck has them. A
+profile or the config can choose the reference's forms (`titleStyle: "topic"`,
+`ending: "thankyou"`); the theme then styles them.
 
 ## Tokens
 
@@ -73,10 +75,20 @@ Fields: author (centred at 213px), short title (centred), date (centred at 1041p
 - Equations: `.formula` is plain centred display math, no card. Equation numbers sit at the right.
 - Tables: booktabs rules (heavy top and bottom, light under the header), no fills.
 - Diagrams: black strokes, white or block-colour fills, black 14px+ labels.
+- Thank You slide (only with `ending: "thankyou"`): `data-role="thankyou"`,
+  `<p class="thanks">Thank You</p>`; regular blue 54.5px, centred on the area right of the
+  sidebar, footline kept, as "Thanks!" on p. 16 of the template.
+
+## Charts and figures
+
+As in the GeoHEAT theme (`themes/geoheat/THEME.md`, Charts and figures): drawn at slide scale
+with `scripts/deckfig.py`, CMU Sans at 15–20px, the claim's series in `#0180C7`, text overlaps
+checked before saving.
 
 ## Do not
 
 - Add a logo; the reference deck has none.
 - Colour-code theorem types; type is signalled by the label word.
 - Use `--bm-alert` red for more than one phrase per slide.
-- Put a "Thanks!" or "Q&A" slide at the end.
+- Put a "Thanks!" or "Q&A" slide at the end, unless the config's `ending` is `thankyou`; then use
+  the Thank You slide above.

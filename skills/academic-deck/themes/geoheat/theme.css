@@ -47,3 +47,35 @@
 .slide .title-page .tp-authors { margin-top: 66px; }
 .slide .title-page .tp-affil { margin-top: 41px; }
 .slide .title-page .tp-date { margin-top: 31px; font-size: 28.2px; }
+.slide .title-page:not(:has(.tp-affil)) .tp-authors { margin-top: 88px; }
+
+/* ---- the author's components (profile jchen-geoheat; RnD deck 2026-11-20) ---- */
+
+/* check and warning markers: <li class="ok">, <li class="warn"> */
+.slide ul.points > li.ok::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M4.5 13.8 10.5 19.8 21.5 6.3' fill='none' stroke='%230180C7' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.slide ul.points > li.warn::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M13 2.2 24.6 23.4H1.4Z' fill='%23000'/%3E%3Cpath d='M13 9.4v6.6' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='19.7' r='1.5' fill='%23fff'/%3E%3C/svg%3E");
+}
+
+/* figure caption: blue "Figure:" label, one beamer step below the body; .small one step more */
+:root { --gh-cap: 28.2px; --gh-cap-small: 25.4px; }
+.slide p.figcap, .slide .col-text > p.figcap, .slide .col-fig > p.figcap {
+  font-size: var(--gh-cap); line-height: 1.24; margin: 8px 0 0; color: #000;
+}
+.slide p.figcap.small, .slide .col-text > p.figcap.small, .slide .col-fig > p.figcap.small { font-size: var(--gh-cap-small); }
+.slide p.figcap .lbl { color: var(--bm-blue); }
+
+/* structured grammar (Aim, Setup, Result, Take-away): every bullet at one size, 28.2px, so the
+   four labelled bullets fit beside two exhibits; captions follow one step below, 25.4px */
+html[data-grammar="aim-setup-result-takeaway"] { --gh-cap: 25.4px; --gh-cap-small: 22.6px; }
+html[data-grammar="aim-setup-result-takeaway"] .slide ul.points li,
+html[data-grammar="aim-setup-result-takeaway"] .slide .col-text ul.points li {
+  font-size: 28.2px; line-height: 1.22; margin-bottom: 9px;
+}
+html[data-grammar="aim-setup-result-takeaway"] .slide ul.points > li::before { top: 4px; }
+
+/* Thank You: bold blue, centred, no footline and no logo (GeoHEAT_talk_example.pdf p. 21) */
+:root { --bm-thanks-size: 58px; --bm-thanks-weight: 700; --bm-thanks-y: 395px; }
+.slide[data-role="thankyou"]::after { display: none; }
