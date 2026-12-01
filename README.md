@@ -1,5 +1,7 @@
 # Academic Deck
 
+[![AI-Transparent: generated](https://img.shields.io/badge/AI--Transparent-generated-5b6ee1)](AI-TRANSPARENT.md)
+
 A Claude Code skill for academic presentations: conference talks, seminars, thesis defenses, grant
 briefings, and job talks. Output is one self-contained 16:9 HTML file plus a PDF built from it.
 
@@ -183,3 +185,6 @@ theorem styles appended by this skill.
 
 MIT for the skill. Bundled Fira Sans fonts are under the SIL Open Font License 1.1. See `NOTICE`
 for full upstream attributions.
+
+`License: MIT · AI-Transparent v0.1`: see [AI-TRANSPARENT.md](AI-TRANSPARENT.md) for how AI was
+used to build this skill.
